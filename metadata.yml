@@ -40,13 +40,13 @@ License: MIT
 Contributor: arnaucoma24
 Incorporation Date: '2025-08-22'
 Last Packaging Date: '2026-09-17'
-Release: v4.0.2
+Release: v1.0.0
 S3: https://ersilia-models-zipped.s3.eu-central-1.amazonaws.com/eos6tpo.zip
 DockerHub: https://hub.docker.com/r/ersiliaos/eos6tpo
 Docker Architecture:
   - AMD64
   - ARM64
-Apptainer: https://models-sif.s3.eu-north-1.amazonaws.com/eos6tpo_v4.sif
+Apptainer: https://models-sif.s3.eu-north-1.amazonaws.com/eos6tpo_v1.sif
 Model Size: 595.0
 Environment Size: 7728.0
 Image Size: 8353.59

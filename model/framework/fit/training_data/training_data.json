@@ -1,0 +1,102 @@
+{
+  "eos_id": "eos6tpo",
+  "slug": "chebifier",
+  "task": "Annotation",
+  "subtask": "Activity prediction",
+  "status": "shape_mismatch",
+  "caveat": "The output is a list of ChEBI classes, not one value, so no data file is stored. It is a vote of two networks trained on ChEBI 241, rules, programs written by language models and a ChEBI lookup. Known ChEBI molecules are looked up, so ChEBI cannot be used to evaluate this model.",
+  "licence_note": "The labels and structures come from ChEBI, under CC BY 4.0. The C3PO deposit states CC0 1.0, but its content is ChEBI data, so the ChEBI terms are recorded.",
+  "label_origin": "none",
+  "negatives": "none",
+  "training_subset": "none",
+  "data_match": "none",
+  "endpoints": [
+    {
+      "name": "chebi_predicted_parents",
+      "status": "shape_mismatch",
+      "reason_code": "aggregate",
+      "reason": "One text column with every ChEBI class predicted for the molecule. The list is a weighted vote of seven components, corrected with the ChEBI hierarchy. The two trained networks have 1,528 labels each, which does not fit a table with one value per molecule. Their data is in libraries.",
+      "evidence": "Components and weights: https://github.com/ersilia-os/eos6tpo/blob/733052bb/model/framework/code/main.py and https://github.com/ChEB-AI/python-chebifier/blob/955ab836ac15a140a8ddaee01ca188586ccbfdad/README.md. The two checkpoints, the class list and the weight files in the Hub have the same checksums as those in the authors' deposit https://zenodo.org/records/16263057 (CRC-32) and on huggingface.co/chebai (SHA-256).",
+      "confidence": "high",
+      "note": "Components: an ELECTRA transformer and a residual gated graph network (both trained, 1,528 classes), three sets of hand-written ChemLog rules (nothing trained), C3P (programs written by language models) and a ChEBI lookup. The votes of the two networks are weighted by their F1 per class on the validation split, and those of C3P by its F1 on the C3PO training part. The published paper (doi 10.1039/d3dd00238a) describes an earlier model trained on ChEBI 200, not these weights."
+    }
+  ],
+  "libraries": [
+    {
+      "name": "chebi50-v241",
+      "status": "pointer",
+      "dataset_role": "input-model",
+      "dataset": "ChEBI release 241 (April 2025), ChEBI50 table: molecules with a SMILES and the 1,528 classes that have at least 50 of them below",
+      "n_compounds": 187293,
+      "label_type": "binary",
+      "label_rule": "1 if the class is the ChEBI entry itself or one of its is-a ancestors",
+      "label_origin": "membership",
+      "negatives": "unlabelled",
+      "reason_code": "public_dataset",
+      "reason": "Public file of 37 MB (254 MB unpacked), so it is linked. The exact training split can be rebuilt from it: 149,835 molecules with 1,528 labels each.",
+      "dataset_url": "https://ftp.ebi.ac.uk/pub/databases/chebi/archive/chebi_legacy/archive/rel241/ontology/chebi.obo.gz",
+      "data_license": "CC-BY-4.0",
+      "data_license_source": "https://www.ebi.ac.uk/chebi/about",
+      "data_license_basis": "database-terms",
+      "evidence": "Settings read in the two checkpoints without loading them: chebi_version 241, split seed 42, 1,528 outputs. The table and the 80/10/10 split were rebuilt from the linked file with the logic of chebai (https://github.com/ChEB-AI/python-chebai/blob/v1.0.3/chebai/preprocessing/datasets/chebi.py). The 1,528 classes match the shipped list in the same order, and the positives of the validation part match the shipped metrics files in 1,528 of 1,528 classes for both networks (test part as a control: 1,237). The batches per epoch match too (1,171 and 1,170 of 128).",
+      "confidence": "high",
+      "note": "Trained two of the seven components: an ELECTRA transformer (149,835 molecules) and a residual gated graph network (149,747, because RDKit cannot read 88). Validation part, used to choose the checkpoint and for the F1 weights of the vote: 18,724 and 18,709 molecules. Test part: 18,734. Molecules longer than 300 SMILES tokens, 1,746 of them, are not in the table; this limit was worked out from the counts and the input size of 300 in the checkpoint. One input of the graph network is 200 RDKit descriptors, scaled with curves that the descriptastorus package fitted on 100,000 compounds of the Novartis internal catalogue (Yang et al. 2019), which are not public."
+    },
+    {
+      "name": "electra-pubchem-pretraining",
+      "status": "unreleased",
+      "dataset_role": "input-model",
+      "dataset": "PubChem subset chosen by clustering (PubChemKMeans in chebai)",
+      "label_origin": "none",
+      "negatives": "none",
+      "reason_code": "not_released",
+      "reason": "The ELECTRA network started from the file pubchem_kmeans_pretrained.ckpt. Neither that file nor its list of molecules was found on the authors' Hugging Face and GitHub pages, and the sample cannot be rebuilt.",
+      "dataset_url": "https://pubchem.ncbi.nlm.nih.gov/",
+      "evidence": "Setting pretrained_checkpoint in 14ko0zcf_epoch=193.ckpt; class PubChemKMeans in https://github.com/ChEB-AI/python-chebai/blob/v1.0.3/chebai/preprocessing/datasets/pubchem.py; the paper (doi 10.1039/d3dd00238a) says ELECTRA was pretrained on PubChem molecules.",
+      "confidence": "medium",
+      "note": "Pretraining set of the ELECTRA network, before its training on ChEBI; the graph network was not pretrained. That the set is the one PubChemKMeans builds is taken from the file name. With its default settings the class samples 1,000,000 PubChem compounds, clusters them and keeps the largest of three groups of clusters. The later electra_pretrained_118m model of the authors is another one."
+    },
+    {
+      "name": "c3po-v237",
+      "status": "pointer",
+      "dataset_role": "input-model",
+      "dataset": "C3PO benchmark, from ChEBI release 237",
+      "n_compounds": 177875,
+      "label_type": "binary",
+      "label_rule": "1 if the structure belongs to the ChEBI class",
+      "label_origin": "membership",
+      "negatives": "unlabelled",
+      "reason_code": "public_dataset",
+      "reason": "Public dataset on Hugging Face (dataset.json, 84 MB), so it is linked.",
+      "dataset_url": "https://huggingface.co/datasets/MonarchInit/C3PO",
+      "data_license": "CC-BY-4.0",
+      "data_license_source": "https://www.ebi.ac.uk/chebi/about",
+      "data_license_basis": "database-terms",
+      "evidence": "Dataset card (80% of the 177,875 structures for training, 20% for validation); 332 of the 338 classes in c3p_trust.json are counted on 142,300 structures, which is 80% of 177,875; example program https://github.com/chemkg/c3p/blob/v0.5.0/c3p/programs/11beta_hydroxy_steroid.py",
+      "confidence": "high",
+      "note": "Used by the C3P component: Python programs written by language models from the class definitions and corrected with examples of this table (doi 10.1186/s13321-025-01092-3). No weights were fitted. The same counts give the F1 weights of C3P in the vote."
+    },
+    {
+      "name": "chebi-lookup",
+      "status": "pointer",
+      "dataset_role": "search-library",
+      "dataset": "ChEBI, release 244 or very close to it",
+      "label_origin": "membership",
+      "negatives": "none",
+      "reason_code": "in_checkpoints",
+      "reason": "The table that the model searches is already in its checkpoints (smiles_lookup.json, 146 MB). It was made from ChEBI, a public database.",
+      "dataset_url": "https://ftp.ebi.ac.uk/pub/databases/chebi/archive/chebi_legacy/archive/rel244/ontology/",
+      "data_license": "CC-BY-4.0",
+      "data_license_source": "https://www.ebi.ac.uk/chebi/about",
+      "data_license_basis": "database-terms",
+      "evidence": "Component chebi_lookup in https://github.com/ersilia-os/eos6tpo/blob/733052bb/model/framework/code/main.py; the release was worked out from two 5 MB pieces of smiles_lookup.json: 15,871 of 15,871 entries have the parents of release 244, 15,780 those of release 241.",
+      "confidence": "medium",
+      "note": "A molecule whose SMILES is in the table gets the parents of its ChEBI entry, with a vote weight of 10. The authors leave this component off by default; it is on in this model."
+    }
+  ],
+  "migration": {
+    "from": "October 2026 collection record (README and coverage.csv)",
+    "collected": "October 2026",
+    "converted": "2026-12-28"
+  }
+}
